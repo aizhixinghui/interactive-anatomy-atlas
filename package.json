@@ -1,0 +1,19 @@
+{
+  "name": "interactive_ui",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@ebi-gene-expression-group/anatomogram": "^2.4.0"
+  },
+  "devDependencies": {
+    "svgo": "^4.1.0"
+  }
+}
