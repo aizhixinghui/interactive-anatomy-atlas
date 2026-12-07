@@ -77,14 +77,16 @@
     { id: 'UBERON_0002046', lx: 84, ly: 31, align: 'start' },
     { id: 'UBERON_0002048', lx: 84, ly: 48, align: 'start' },
     { id: 'UBERON_0000948', lx: 84, ly: 58, align: 'start' },
-    { id: 'UBERON_0002107', lx: 22, ly: 66, align: 'end' },
+    { id: 'UBERON_0001103', lx: 22, ly: 60, align: 'end' },
+    { id: 'UBERON_0002107', lx: 22, ly: 67, align: 'end' },
     { id: 'UBERON_0000945', lx: 84, ly: 70, align: 'start' },
     { id: 'UBERON_0002106', lx: 84, ly: 78, align: 'start' },
     { id: 'UBERON_0002113', lx: 22, ly: 78, align: 'end' },
     { id: 'UBERON_0001155', lx: 22, ly: 90, align: 'end' },
     { id: 'UBERON_0002108', lx: 84, ly: 90, align: 'start' },
     { id: 'UBERON_0001255', lx: 22, ly: 104, align: 'end' },
-    { id: 'UBERON_0002367', lx: 84, ly: 106, align: 'start' }
+    { id: 'UBERON_0002367', lx: 84, ly: 106, align: 'start' },
+    { id: 'UBERON_0001134', lx: 22, ly: 132, align: 'end' }
   ];
 
   // Merge all 101 ontology entries
@@ -109,6 +111,7 @@
     atlasTint: true,
     showLabels: { male: false, brain: true },
     brainPlane: 'all',
+    muscleRegion: 'trunk',
     // Pan & zoom per plate
     view: {
       male: { scale: 1, tx: 0, ty: 0 },
@@ -1090,6 +1093,7 @@
         <h3 class="section-heading">Core Functions · 核心生理功能</h3>
         <ul class="editorial-list">${funcsHtml}</ul>
       </section>
+      ${renderMuscularOverviewExtra(item)}
     `;
 
     const jumpBtn = dom.panelBody.querySelector('[data-jump-plane]');
@@ -1099,6 +1103,108 @@
         focusBrainPlane(jumpBtn.getAttribute('data-jump-plane'));
       });
     }
+
+    dom.panelBody.querySelectorAll('.muscle-region-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const reg = btn.getAttribute('data-mregion');
+        if (reg && reg !== state.muscleRegion) {
+          AudioFX.tab();
+          state.muscleRegion = reg;
+          renderOverviewTab(item);
+        }
+      });
+    });
+  }
+
+  function renderMuscularOverviewExtra(item) {
+    const md = item.muscularDetail;
+    if (!md) return '';
+
+    if (md.muscleGroups) {
+      const activeGroup = md.muscleGroups.find((g) => g.region === state.muscleRegion) || md.muscleGroups[0];
+      const tabsHtml = md.muscleGroups.map((g) => {
+        const active = g.region === activeGroup.region ? 'active' : '';
+        return `<button type="button" class="muscle-region-btn ${active}" data-mregion="${g.region}">${escapeHtml(g.regionZh)} (${g.muscles.length})</button>`;
+      }).join('');
+
+      const cardsHtml = activeGroup.muscles.map((m) => `
+        <div class="muscle-card">
+          <div class="muscle-card-head">
+            <span class="muscle-card-name">${escapeHtml(m.nameZh)}</span>
+            <span class="muscle-card-latin">${escapeHtml(m.latin)}</span>
+          </div>
+          <div class="muscle-meta-grid">
+            <span class="muscle-meta-k">起点</span><span class="muscle-meta-v">${escapeHtml(m.origin)}</span>
+            <span class="muscle-meta-k">止点</span><span class="muscle-meta-v">${escapeHtml(m.insertion)}</span>
+            <span class="muscle-meta-k">支配神经</span><span class="muscle-meta-v">${escapeHtml(m.nerve)}</span>
+            <span class="muscle-meta-k">核心动作</span><span class="muscle-meta-v">${escapeHtml(m.action)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <section class="section-block">
+          <h3 class="section-heading">Regional Muscle Atlas · 全身主要肌群起止点与神经支配</h3>
+          <div class="muscle-region-tabs">${tabsHtml}</div>
+          ${cardsHtml}
+        </section>
+      `;
+    }
+
+    if (md.smoothDistributions) {
+      const cardsHtml = md.smoothDistributions.map((s) => `
+        <div class="muscle-card">
+          <div class="muscle-card-head">
+            <span class="muscle-card-name">${escapeHtml(s.site)}</span>
+          </div>
+          <div class="muscle-meta-grid">
+            <span class="muscle-meta-k">受体通路</span><span class="muscle-meta-v">${escapeHtml(s.receptor)}</span>
+            <span class="muscle-meta-k">生理作用</span><span class="muscle-meta-v">${escapeHtml(s.role)}</span>
+            <span class="muscle-meta-k">代表药物</span><span class="muscle-meta-v">${escapeHtml(s.drugs)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <section class="section-block">
+          <h3 class="section-heading">Visceral Distribution & Pharmacology · 平滑肌分布与药物靶点</h3>
+          ${cardsHtml}
+        </section>
+      `;
+    }
+
+    if (md.hiatusTable) {
+      const hiatusRows = md.hiatusTable.map((h) => `
+        <tr>
+          <td class="td-strong">${escapeHtml(h.level)}</td>
+          <td><div class="td-strong">${escapeHtml(h.name)}</div><div>${escapeHtml(h.structures)}</div></td>
+          <td>${escapeHtml(h.phase)}</td>
+        </tr>
+      `).join('');
+
+      const synRows = (md.respiratorySynergy || []).map((r) => `
+        <div class="fact-row">
+          <div class="fact-key">${escapeHtml(r.phase)}</div>
+          <div class="fact-val">${escapeHtml(r.muscles)}</div>
+        </div>
+      `).join('');
+
+      return `
+        <section class="section-block">
+          <h3 class="section-heading">Diaphragmatic Apertures · 膈肌三大裂孔对照</h3>
+          <table class="ref-table">
+            <thead><tr><th>平面</th><th>裂孔与穿行结构</th><th>呼吸期效应</th></tr></thead>
+            <tbody>${hiatusRows}</tbody>
+          </table>
+        </section>
+        <section class="section-block">
+          <h3 class="section-heading">Respiratory Synergy · 呼吸肌群协同分工</h3>
+          ${synRows}
+        </section>
+      `;
+    }
+
+    return '';
   }
 
   function renderPhysiologyTab(item) {
@@ -1139,18 +1245,74 @@
         </div>
       </section>
 
+      ${renderMuscularPhysiologyExtra(item)}
+
       <section class="section-block">
         <h3 class="section-heading">Cross-References · 关联解剖结构跳转</h3>
         <div class="xref-list">${xrefs}</div>
       </section>
     `;
 
-    dom.panelBody.querySelectorAll('.xref-btn').forEach((btn) => {
+    dom.panelBody.querySelectorAll('.xref-btn, .ref-link-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const rid = btn.getAttribute('data-xref');
-        selectStructure(rid, { playSound: true, scrollIndex: true });
+        if (rid) selectStructure(rid, { playSound: true, scrollIndex: true });
       });
     });
+  }
+
+  function renderMuscularPhysiologyExtra(item) {
+    const md = item.muscularDetail;
+    if (!md) return '';
+
+    let html = '';
+
+    if (md.fiberTypes) {
+      const rows = md.fiberTypes.map((f) => `
+        <tr>
+          <td class="td-strong">${escapeHtml(f.type)}</td>
+          <td>${escapeHtml(f.speed)}</td>
+          <td>${escapeHtml(f.metabolism)}</td>
+          <td>${escapeHtml(f.fatigue)} · ${escapeHtml(f.examples)}</td>
+        </tr>
+      `).join('');
+      html += `
+        <section class="section-block">
+          <h3 class="section-heading">Muscle Fiber Classification · 肌纤维分型对照</h3>
+          <table class="ref-table">
+            <thead><tr><th>类型</th><th>收缩速度</th><th>供能方式</th><th>耐疲劳与典型肌群</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    if (md.tissueCompare) {
+      const rows = md.tissueCompare.map((t) => {
+        const label = t.id && ANATOMY_DB[t.id]
+          ? `<button type="button" class="ref-link-btn" data-xref="${t.id}">${escapeHtml(t.name)}</button>`
+          : `<span class="td-strong">${escapeHtml(t.name)}</span>`;
+        return `
+          <tr>
+            <td>${label}</td>
+            <td>${escapeHtml(t.striation)} · ${escapeHtml(t.cells)}</td>
+            <td>${escapeHtml(t.control)}</td>
+            <td>${escapeHtml(t.calcium)}</td>
+          </tr>
+        `;
+      }).join('');
+      html += `
+        <section class="section-block">
+          <h3 class="section-heading">Three Muscle Tissues · 三类肌组织鉴别矩阵</h3>
+          <table class="ref-table">
+            <thead><tr><th>肌组织</th><th>横纹与细胞形态</th><th>控制方式</th><th>Ca²⁺ 偶联蛋白</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    return html;
   }
 
   function renderClinicalTab(item) {

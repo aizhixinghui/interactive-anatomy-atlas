@@ -61,6 +61,7 @@ function build() {
   const brainNeuroMetaJs = readSrc('src/data/brain-neuro-meta.js');
   const maleVisceraJs = readSrc('src/data/anatomy-male-viscera.js');
   const maleSystemsJs = readSrc('src/data/anatomy-male-systems.js');
+  const muscularMetaJs = readSrc('src/data/muscular-meta.js');
   const quizBankJs = readSrc('src/data/quiz-bank.js');
   const appJs = readSrc('src/app.js');
 
@@ -228,6 +229,7 @@ ${brainDataJs}
 ${brainNeuroMetaJs}
 ${maleVisceraJs}
 ${maleSystemsJs}
+${muscularMetaJs}
 ${quizBankJs}
 ${appJs}
   </script>

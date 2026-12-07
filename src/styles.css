@@ -849,6 +849,137 @@ html, body {
   color: var(--ink-secondary);
 }
 
+/* Muscular System Detailed Reference Cards & Tables */
+.muscle-region-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.muscle-region-btn {
+  appearance: none;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-folio);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.muscle-region-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.muscle-region-btn.active {
+  background: #9E5644;
+  border-color: #9E5644;
+  color: var(--bg-folio);
+}
+
+.muscle-card {
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid #9E5644;
+  background: var(--bg-parchment);
+  padding: 9px 11px;
+  margin-bottom: 8px;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+.muscle-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.muscle-card-name {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.muscle-card-latin {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.muscle-meta-grid {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  gap: 3px 8px;
+  font-size: 11.5px;
+  line-height: 1.48;
+}
+
+.muscle-meta-k {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.muscle-meta-v {
+  color: var(--ink-secondary);
+}
+
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  margin-top: 6px;
+  background: var(--bg-parchment);
+  border: 1px solid var(--border-subtle);
+}
+
+.ref-table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: var(--bg-inset);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.ref-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--ink-secondary);
+  vertical-align: top;
+  line-height: 1.45;
+}
+
+.ref-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ref-table .td-strong {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.ref-link-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-oxblood);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 /* Specimen bottom bar */
 .plate-footer-bar {
   position: relative;

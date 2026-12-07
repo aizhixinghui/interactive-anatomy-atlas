@@ -141,6 +141,34 @@
         { id: 'UBERON_0001873', label: '尾状核头' }
       ],
       explanation: '抗利尿激素（精氨酸加压素 ADH）由下丘脑视上核与室旁核神经元合成，经垂体柄运至神经垂体释放；受损后引起中枢性尿崩症。'
+    },
+    {
+      id: 'q11',
+      plate: 'male',
+      targetId: 'UBERON_0001134',
+      kicker: 'MYOLOGY · PERIPHERAL NERVE',
+      prompt: '腓骨小头骨折后患者行走呈典型“跨阈步态”（足下垂、不能背屈足部），受累最明显的骨骼肌及其支配神经是？',
+      options: [
+        { id: 'UBERON_0001134', label: '胫骨前肌（腓深神经支配）' },
+        { id: 'UBERON_0001103', label: '膈肌（膈神经支配）' },
+        { id: 'UBERON_0001135', label: '血管平滑肌（自主神经支配）' },
+        { id: 'UBERON_00024818', label: '股四头肌（股神经支配）' }
+      ],
+      explanation: '腓总神经绕行腓骨颈处位置表浅极易受损，其终支腓深神经支配小腿前群肌（以胫骨前肌为主），麻痹后踝关节无法背屈而出现足下垂。'
+    },
+    {
+      id: 'q12',
+      plate: 'male',
+      targetId: 'UBERON_0001103',
+      kicker: 'THORACIC ANATOMY · RESPIRATION',
+      prompt: '关于分隔胸腹腔的主要吸气动力肌——膈肌的三大裂孔平面对应关系，下列哪项完全正确？',
+      options: [
+        { id: 'UBERON_0001103', label: '腔静脉孔 T8 · 食管裂孔 T10 · 主动脉裂孔 T12' },
+        { id: 'UBERON_0002048', label: '腔静脉孔 T12 · 食管裂孔 T10 · 主动脉裂孔 T8' },
+        { id: 'UBERON_0001043', label: '腔静脉孔 T6 · 食管裂孔 T8 · 主动脉裂孔 T10' },
+        { id: 'UBERON_0000947', label: '腔静脉孔 T10 · 食管裂孔 T12 · 主动脉裂孔 L2' }
+      ],
+      explanation: '经典解剖记忆口诀对应 T8 腔静脉孔（下腔静脉）、T10 食管裂孔（食管与迷走神经干）、T12 主动脉裂孔（腹主动脉、胸导管、奇静脉）。'
     }
   ];
 
@@ -150,9 +178,10 @@
       'UBERON_0000948', 'UBERON_0002048', 'UBERON_0002107', 'UBERON_0000945',
       'UBERON_0002113', 'UBERON_0002106', 'UBERON_0001264', 'UBERON_0002110',
       'UBERON_0002046', 'UBERON_0000947', 'UBERON_0003126', 'UBERON_0001103',
-      'UBERON_0001155', 'UBERON_0002108', 'UBERON_0001255', 'UBERON_0001043',
-      'UBERON_0002369', 'UBERON_0000473', 'UBERON_0002367', 'UBERON_0000955',
-      'UBERON_0002240', 'UBERON_0002037', 'UBERON_0000007', 'UBERON_0001154'
+      'UBERON_0001134', 'UBERON_0001155', 'UBERON_0002108', 'UBERON_0001255',
+      'UBERON_0001043', 'UBERON_0002369', 'UBERON_0000473', 'UBERON_0002367',
+      'UBERON_0000955', 'UBERON_0002240', 'UBERON_0002037', 'UBERON_0000007',
+      'UBERON_0001154'
     ],
     brain: [
       'UBERON_0001870', 'UBERON_0000451', 'UBERON_0001872', 'UBERON_0001871',
