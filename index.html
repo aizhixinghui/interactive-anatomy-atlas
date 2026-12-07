@@ -5864,7 +5864,7 @@ html, body {
       tag: 'PLATE I · CORPUS',
       title: 'Homo sapiens — 全身 13 大系统',
       defaultId: 'UBERON_0000948',
-      caption: '左键点选器官 · 滚轮缩放 · 拖拽平移 · 快捷键 1/2 切换图版 · C 着色 · L 标注'
+      caption: '左键点选器官 · 滚轮缩放 · 拖拽平移 · 快捷键 C 着色 · L 标注'
     },
     brain: {
       tag: 'PLATE II · ENCEPHALON',
@@ -6483,11 +6483,7 @@ html, body {
         }
         return;
       }
-      if (e.key === '1') {
-        if (state.plate !== 'male') { AudioFX.plate(); switchPlate('male', true); }
-      } else if (e.key === '2') {
-        if (state.plate !== 'brain') { AudioFX.plate(); switchPlate('brain', true); }
-      } else if (e.key === '/') {
+      if (e.key === '/') {
         e.preventDefault();
         dom.searchInput.focus();
       } else if (e.key === 'm' || e.key === 'M') {
