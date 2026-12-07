@@ -76,7 +76,7 @@ function build() {
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Atlas Anatomicus · 交互式人体解剖学参考图谱</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,7 +86,7 @@ ${css}
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" id="app-shell" data-mobile-view="plate">
     <header class="masthead">
       <div class="masthead-brand">
         <h1 class="brand-title">Atlas Anatomicus</h1>
@@ -193,6 +193,14 @@ ${brainSvg}
           </div>
         </div>
 
+        <div class="mobile-selection-bar" id="mobile-selection-bar">
+          <div class="mobile-sel-info">
+            <span class="mobile-sel-name" id="mobile-sel-name">心脏</span>
+            <span class="mobile-sel-meta" id="mobile-sel-meta">心血管系统 · UBERON_0000948</span>
+          </div>
+          <button type="button" class="mobile-sel-btn" id="mobile-sel-open">查看详情 →</button>
+        </div>
+
         <div class="plate-footer-bar">
           <span id="plate-caption">左键点选器官 · 滚轮缩放 · 拖拽平移</span>
           <div class="zoom-controls" aria-label="图版缩放控制">
@@ -229,6 +237,21 @@ ${brainSvg}
         <div class="panel-body" id="panel-body"></div>
       </aside>
     </main>
+
+    <nav class="mobile-nav" id="mobile-nav" aria-label="移动端视图切换">
+      <button type="button" class="mobile-nav-btn active" data-mview="plate">
+        <span class="mobile-nav-kicker">PLATE</span>
+        <span class="mobile-nav-label" id="mnav-plate">图版</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mview="index">
+        <span class="mobile-nav-kicker">INDEX</span>
+        <span class="mobile-nav-label" id="mnav-index">索引</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mview="inspector">
+        <span class="mobile-nav-kicker">REF</span>
+        <span class="mobile-nav-label" id="mnav-inspector">详情</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Pointer Hover Callout -->

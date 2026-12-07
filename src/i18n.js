@@ -99,6 +99,10 @@
       locateHit: (name) => `定位准确：${name}`,
       locateMiss: (picked, target) => `当前点选的是「${picked}」，目标为「${target}」`,
       locateScoreLabel: '本轮命中',
+      mobileNavPlate: '图版',
+      mobileNavIndex: '索引',
+      mobileNavDetails: '详情',
+      mobileOpenDetails: '查看详情 →',
       planeLabels: {
         ventral: 'I · 腹侧面 (Ventral)',
         axial: 'II · 水平切面 (Axial)',
@@ -210,6 +214,10 @@
       locateHit: (name) => `Correct location: ${name}`,
       locateMiss: (picked, target) => `Selected "${picked}", target was "${target}"`,
       locateScoreLabel: 'Score',
+      mobileNavPlate: 'Plate',
+      mobileNavIndex: 'Index',
+      mobileNavDetails: 'Details',
+      mobileOpenDetails: 'Details →',
       planeLabels: {
         ventral: 'I · Ventral Aspect',
         axial: 'II · Axial Section',

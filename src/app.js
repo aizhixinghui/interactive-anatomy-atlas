@@ -261,6 +261,14 @@
 
   function init() {
     dom = {
+      appShell: document.getElementById('app-shell'),
+      mobileNavBtns: document.querySelectorAll('.mobile-nav-btn'),
+      mnavPlate: document.getElementById('mnav-plate'),
+      mnavIndex: document.getElementById('mnav-index'),
+      mnavInspector: document.getElementById('mnav-inspector'),
+      mobileSelName: document.getElementById('mobile-sel-name'),
+      mobileSelMeta: document.getElementById('mobile-sel-meta'),
+      mobileSelOpen: document.getElementById('mobile-sel-open'),
       plateBtns: document.querySelectorAll('.plate-btn'),
       langBtns: document.querySelectorAll('.lang-btn'),
       soundBtn: document.getElementById('btn-sound'),
@@ -381,6 +389,23 @@
     dom.tabBtns.forEach((btn) => {
       const tb = btn.getAttribute('data-tab');
       if (tabMap[tb]) btn.textContent = tabMap[tb];
+    });
+
+    if (dom.mnavPlate) dom.mnavPlate.textContent = L('mobileNavPlate');
+    if (dom.mnavIndex) dom.mnavIndex.textContent = L('mobileNavIndex');
+    if (dom.mnavInspector) dom.mnavInspector.textContent = L('mobileNavDetails');
+    if (dom.mobileSelOpen) dom.mobileSelOpen.textContent = L('mobileOpenDetails');
+  }
+
+  function isMobileViewport() {
+    return window.innerWidth <= 880;
+  }
+
+  function setMobileView(view) {
+    if (!dom.appShell) return;
+    dom.appShell.setAttribute('data-mobile-view', view);
+    dom.mobileNavBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-mview') === view);
     });
   }
 
@@ -809,9 +834,9 @@
       adjustZoom(factor);
     }, { passive: false });
 
-    // Pan dragging
+    // Pan dragging (mouse / stylus)
     dom.viewport.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
+      if (e.pointerType === 'touch' || e.button !== 0) return;
       const v = state.view[state.plate];
       dragState = {
         active: true,
@@ -825,7 +850,7 @@
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!dragState.active) return;
+      if (!dragState.active || e.pointerType === 'touch') return;
       const dx = e.clientX - dragState.startX;
       const dy = e.clientY - dragState.startY;
       if (Math.hypot(dx, dy) > 4) {
@@ -839,13 +864,98 @@
       }
     });
 
-    window.addEventListener('pointerup', () => {
-      if (dragState.active) {
+    window.addEventListener('pointerup', (e) => {
+      if (dragState.active && e.pointerType !== 'touch') {
         dragState.active = false;
         dom.viewport.classList.remove('dragging');
         setTimeout(() => { dragState.moved = false; }, 30);
       }
     });
+
+    // Mobile touch gestures: single-finger pan + two-finger pinch-to-zoom
+    let touchState = { mode: null, startX: 0, startY: 0, origTx: 0, origTy: 0, startDist: 0, origScale: 1 };
+    dom.viewport.addEventListener('touchstart', (e) => {
+      const v = state.view[state.plate];
+      if (e.touches.length === 1) {
+        touchState = {
+          mode: 'pan',
+          startX: e.touches[0].clientX,
+          startY: e.touches[0].clientY,
+          origTx: v.tx,
+          origTy: v.ty,
+          startDist: 0,
+          origScale: v.scale
+        };
+        dragState.moved = false;
+      } else if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        touchState = {
+          mode: 'pinch',
+          startX: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          startY: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+          origTx: v.tx,
+          origTy: v.ty,
+          startDist: Math.hypot(dx, dy) || 1,
+          origScale: v.scale
+        };
+        dragState.moved = true;
+      }
+    }, { passive: true });
+
+    dom.viewport.addEventListener('touchmove', (e) => {
+      if (!touchState.mode) return;
+      const v = state.view[state.plate];
+      if (touchState.mode === 'pan' && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - touchState.startX;
+        const dy = e.touches[0].clientY - touchState.startY;
+        if (Math.hypot(dx, dy) > 6) {
+          dragState.moved = true;
+        }
+        if (dragState.moved) {
+          e.preventDefault();
+          v.tx = touchState.origTx + dx;
+          v.ty = touchState.origTy + dy;
+          applyTransform();
+        }
+      } else if (touchState.mode === 'pinch' && e.touches.length === 2) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        v.scale = Math.min(4.5, Math.max(0.75, touchState.origScale * (dist / touchState.startDist)));
+        v.tx = touchState.origTx + (midX - touchState.startX);
+        v.ty = touchState.origTy + (midY - touchState.startY);
+        applyTransform();
+      }
+    }, { passive: false });
+
+    dom.viewport.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0) {
+        touchState.mode = null;
+        setTimeout(() => { dragState.moved = false; }, 40);
+      }
+    }, { passive: true });
+
+    // Mobile bottom navigation & quick-inspect bar
+    dom.mobileNavBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const view = btn.getAttribute('data-mview');
+        if (view) {
+          AudioFX.tab();
+          setMobileView(view);
+        }
+      });
+    });
+
+    if (dom.mobileSelOpen) {
+      dom.mobileSelOpen.addEventListener('click', () => {
+        AudioFX.tab();
+        setMobileView('inspector');
+      });
+    }
 
     // Locate banner controls
     dom.locateSkip.addEventListener('click', () => {
@@ -884,7 +994,7 @@
   }
 
   function onRegionEnter(id, e) {
-    if (dragState.moved) return;
+    if (dragState.moved || (e && e.pointerType === 'touch')) return;
     state.hoveredId = id;
     AudioFX.hover();
     syncSvgStates();
@@ -1193,6 +1303,9 @@
           stopLocateChallenge();
         }
         selectStructure(id, { playSound: true, scrollIndex: false });
+        if (isMobileViewport()) {
+          setMobileView('plate');
+        }
       });
     });
   }
@@ -1227,6 +1340,13 @@
     dom.specZh.textContent = getItemPrimaryName(item);
     dom.specEn.textContent = getItemSecondaryName(item);
     dom.specLatin.textContent = item.latin;
+
+    if (dom.mobileSelName) {
+      dom.mobileSelName.textContent = getItemPrimaryName(item);
+    }
+    if (dom.mobileSelMeta) {
+      dom.mobileSelMeta.textContent = `${dom.specSys.textContent} · ${item.id}`;
+    }
   }
 
   function renderInspectorBody() {
@@ -1752,6 +1872,9 @@
   function startLocateChallenge() {
     state.locateActive = true;
     state.locateFeedback = null;
+    if (isMobileViewport()) {
+      setMobileView('plate');
+    }
     nextLocateQuestion();
   }
 
