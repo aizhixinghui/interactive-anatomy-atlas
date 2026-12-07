@@ -53,6 +53,7 @@ function readSrc(relPath) {
 
 function build() {
   const maleSvg = loadAndOptimizeSvg('homo_sapiens.male.svg', 'anatomogram-svg svg-male');
+  const femaleSvg = loadAndOptimizeSvg('homo_sapiens.female.svg', 'anatomogram-svg svg-female');
   const brainSvg = loadAndOptimizeSvg('homo_sapiens.brain.svg', 'anatomogram-svg svg-brain');
 
   const css = readSrc('src/styles.css');
@@ -61,6 +62,7 @@ function build() {
   const brainNeuroMetaJs = readSrc('src/data/brain-neuro-meta.js');
   const maleVisceraJs = readSrc('src/data/anatomy-male-viscera.js');
   const maleSystemsJs = readSrc('src/data/anatomy-male-systems.js');
+  const femaleDataJs = readSrc('src/data/anatomy-female.js');
   const muscularMetaJs = readSrc('src/data/muscular-meta.js');
   const quizBankJs = readSrc('src/data/quiz-bank.js');
   const appJs = readSrc('src/app.js');
@@ -89,10 +91,14 @@ ${css}
       <nav class="plate-switcher" aria-label="解剖图版切换">
         <button type="button" class="plate-btn active" data-plate="male">
           <span class="plate-num">PLATE I</span>
-          <span>全身解剖 · Male</span>
+          <span>男性解剖 · Male</span>
+        </button>
+        <button type="button" class="plate-btn" data-plate="female">
+          <span class="plate-num">PLATE II</span>
+          <span>女性解剖 · Female</span>
         </button>
         <button type="button" class="plate-btn" data-plate="brain">
-          <span class="plate-num">PLATE II</span>
+          <span class="plate-num">PLATE III</span>
           <span>脑部解剖 · Brain</span>
         </button>
       </nav>
@@ -169,6 +175,9 @@ ${css}
             <div class="plate-stage active" data-plate="male">
 ${maleSvg}
             </div>
+            <div class="plate-stage" data-plate="female">
+${femaleSvg}
+            </div>
             <div class="plate-stage" data-plate="brain">
 ${brainSvg}
             </div>
@@ -229,6 +238,7 @@ ${brainDataJs}
 ${brainNeuroMetaJs}
 ${maleVisceraJs}
 ${maleSystemsJs}
+${femaleDataJs}
 ${muscularMetaJs}
 ${quizBankJs}
 ${appJs}

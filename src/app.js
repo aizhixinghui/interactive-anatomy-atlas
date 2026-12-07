@@ -33,13 +33,19 @@
 
   const PLATE_META = {
     male: {
-      tag: 'PLATE I · CORPUS',
-      title: 'Homo sapiens — 全身 13 大系统',
+      tag: 'PLATE I · CORPUS MASCULINUM',
+      title: 'Homo sapiens — 男性全身 13 大系统',
       defaultId: 'UBERON_0000948',
       caption: '左键点选器官 · 滚轮缩放 · 拖拽平移 · 快捷键 C 着色 · L 标注'
     },
+    female: {
+      tag: 'PLATE II · CORPUS FEMININUM',
+      title: 'Homo sapiens — 女性全身 13 大系统',
+      defaultId: 'UBERON_0000995',
+      caption: '左键点选器官 · 滚轮缩放 · 拖拽平移 · 快捷键 C 着色 · L 标注'
+    },
     brain: {
-      tag: 'PLATE II · ENCEPHALON',
+      tag: 'PLATE III · ENCEPHALON',
       title: 'Homo sapiens — 四切面脑区解剖',
       defaultId: 'UBERON_0002421',
       caption: '四切面神经解剖（腹侧面 · 水平切面 · 正中矢状面 · 背外侧面）· 快捷键 C 着色 · L 标注'
@@ -89,17 +95,37 @@
     { id: 'UBERON_0001134', lx: 22, ly: 132, align: 'end' }
   ];
 
-  // Merge all 101 ontology entries
+  const FEMALE_LABEL_ANCHORS = [
+    { id: 'UBERON_0000955', lx: 84, ly: 12, align: 'start' },
+    { id: 'UBERON_0002046', lx: 84, ly: 31, align: 'start' },
+    { id: 'UBERON_0002048', lx: 84, ly: 48, align: 'start' },
+    { id: 'UBERON_0000948', lx: 84, ly: 58, align: 'start' },
+    { id: 'UBERON_0001103', lx: 22, ly: 60, align: 'end' },
+    { id: 'UBERON_0002107', lx: 22, ly: 67, align: 'end' },
+    { id: 'UBERON_0000945', lx: 84, ly: 70, align: 'start' },
+    { id: 'UBERON_0002106', lx: 84, ly: 78, align: 'start' },
+    { id: 'UBERON_0002113', lx: 22, ly: 78, align: 'end' },
+    { id: 'UBERON_0001155', lx: 22, ly: 90, align: 'end' },
+    { id: 'UBERON_0002108', lx: 84, ly: 90, align: 'start' },
+    { id: 'UBERON_0000992', lx: 22, ly: 100, align: 'end' },
+    { id: 'UBERON_0000995', lx: 84, ly: 101, align: 'start' },
+    { id: 'UBERON_0000002', lx: 84, ly: 109, align: 'start' },
+    { id: 'UBERON_0001255', lx: 22, ly: 109, align: 'end' },
+    { id: 'UBERON_0001134', lx: 22, ly: 132, align: 'end' }
+  ];
+
+  // Merge all ontology entries (male, female, brain)
   const ANATOMY_DB = Object.assign(
     {},
     global.ANATOMY_BRAIN_DATA || {},
     global.ANATOMY_MALE_VISCERA || {},
-    global.ANATOMY_MALE_SYSTEMS || {}
+    global.ANATOMY_MALE_SYSTEMS || {},
+    global.ANATOMY_FEMALE_DATA || {}
   );
 
   const AudioFX = global.TactileAudio;
   const QUIZ_BANK = global.ANATOMY_QUIZ_BANK || [];
-  const LOCATE_POOL = global.ANATOMY_LOCATE_POOL || { male: [], brain: [] };
+  const LOCATE_POOL = global.ANATOMY_LOCATE_POOL || { male: [], female: [], brain: [] };
 
   const state = {
     plate: 'male',
@@ -109,12 +135,13 @@
     systemFilter: 'all',
     searchQuery: '',
     atlasTint: true,
-    showLabels: { male: false, brain: true },
+    showLabels: { male: false, female: false, brain: true },
     brainPlane: 'all',
     muscleRegion: 'trunk',
     // Pan & zoom per plate
     view: {
       male: { scale: 1, tx: 0, ty: 0 },
+      female: { scale: 1, tx: 0, ty: 0 },
       brain: { scale: 1, tx: 0, ty: 0 }
     },
     // Quiz state
@@ -132,18 +159,21 @@
   // Registry of interactive SVG elements per plate: plate -> Map(id -> Element)
   const plateElements = {
     male: new Map(),
+    female: new Map(),
     brain: new Map()
   };
 
   // Root-space SVG centroid metrics per plate: plate -> Map(id -> { cx, cy, w, h })
   const plateMetrics = {
     male: new Map(),
+    female: new Map(),
     brain: new Map()
   };
 
   // Ordered list of all ontology IDs belonging to each plate
   const plateIds = {
     male: [],
+    female: [],
     brain: []
   };
 
@@ -191,6 +221,7 @@
       viewport: document.getElementById('viewport'),
       panZoomLayer: document.getElementById('pan-zoom-layer'),
       stageMale: document.querySelector('.plate-stage[data-plate="male"]'),
+      stageFemale: document.querySelector('.plate-stage[data-plate="female"]'),
       stageBrain: document.querySelector('.plate-stage[data-plate="brain"]'),
       zoomIn: document.getElementById('zoom-in'),
       zoomOut: document.getElementById('zoom-out'),
@@ -214,22 +245,31 @@
       locateExit: document.getElementById('locate-exit')
     };
 
-    // Populate plateIds from ANATOMY_DB
+    // Initialize all embedded SVGs (critical: remove visibility:hidden & apply default fill/stroke FIRST)
+    setupSvgPlate('male', dom.stageMale.querySelector('svg'));
+    setupSvgPlate('female', dom.stageFemale.querySelector('svg'));
+    setupSvgPlate('brain', dom.stageBrain.querySelector('svg'));
+
+    // Populate plateIds from ANATOMY_DB after SVG discovery attaches shared female entries
     Object.values(ANATOMY_DB).forEach((item) => {
       if (item.plates.includes('male')) plateIds.male.push(item.id);
+      if (item.plates.includes('female')) plateIds.female.push(item.id);
       if (item.plates.includes('brain')) plateIds.brain.push(item.id);
     });
 
-    // Initialize both embedded SVGs (critical: remove visibility:hidden & apply default fill/stroke FIRST)
-    setupSvgPlate('male', dom.stageMale.querySelector('svg'));
-    setupSvgPlate('brain', dom.stageBrain.querySelector('svg'));
-
     dom.stageMale.classList.toggle('atlas-tint-on', state.atlasTint);
+    dom.stageFemale.classList.toggle('atlas-tint-on', state.atlasTint);
     dom.stageBrain.classList.toggle('atlas-tint-on', state.atlasTint);
 
     bindControls();
     renderSystemFilters();
     switchPlate('male', false);
+  }
+
+  function getPlateStage(plateName) {
+    if (plateName === 'female') return dom.stageFemale;
+    if (plateName === 'brain') return dom.stageBrain;
+    return dom.stageMale;
   }
 
   /**
@@ -291,12 +331,18 @@
 
       // Hide <use> alias overlays cleanly (still accessible via index/search/cross-links)
       if (child.tagName.toLowerCase() === 'use') {
+        if (ANATOMY_DB[id] && !ANATOMY_DB[id].plates.includes(plateName)) {
+          ANATOMY_DB[id].plates.push(plateName);
+        }
         child.style.display = 'none';
         child.style.pointerEvents = 'none';
         return;
       }
 
       if (!ANATOMY_DB[id]) return;
+      if (!ANATOMY_DB[id].plates.includes(plateName)) {
+        ANATOMY_DB[id].plates.push(plateName);
+      }
 
       // Apply default fill and stroke FIRST (overriding SVG's fill:none;stroke:none)
       applyDefaultRegionStyle(child);
@@ -318,7 +364,7 @@
 
     // Step 4: Sort by rendered screen area descending (largest in back, smallest on top for crisp hit-testing)
     // Temporarily ensure stage is measurable if hidden
-    const stage = plateName === 'male' ? dom.stageMale : dom.stageBrain;
+    const stage = getPlateStage(plateName);
     const wasActive = stage.classList.contains('active');
     if (!wasActive) {
       stage.style.visibility = 'hidden';
@@ -411,7 +457,7 @@
   }
 
   function renderSvgCalloutLabels(plateName) {
-    const stage = plateName === 'male' ? dom.stageMale : dom.stageBrain;
+    const stage = getPlateStage(plateName);
     const svgEl = stage ? stage.querySelector('svg') : null;
     if (!svgEl) return;
 
@@ -424,7 +470,9 @@
     const g = document.createElementNS(ns, 'g');
     g.setAttribute('class', 'atlas-labels-overlay');
 
-    const anchors = plateName === 'brain' ? BRAIN_LABEL_ANCHORS : MALE_LABEL_ANCHORS;
+    const anchors = plateName === 'brain'
+      ? BRAIN_LABEL_ANCHORS
+      : (plateName === 'female' ? FEMALE_LABEL_ANCHORS : MALE_LABEL_ANCHORS);
     const metrics = plateMetrics[plateName];
     const selectedVisual = resolveVisualId(state.selectedId);
     const hoveredVisual = state.hoveredId ? resolveVisualId(state.hoveredId) : null;
@@ -535,6 +583,7 @@
       state.atlasTint = !state.atlasTint;
       dom.btnTint.classList.toggle('active', state.atlasTint);
       dom.stageMale.classList.toggle('atlas-tint-on', state.atlasTint);
+      dom.stageFemale.classList.toggle('atlas-tint-on', state.atlasTint);
       dom.stageBrain.classList.toggle('atlas-tint-on', state.atlasTint);
     });
 
@@ -752,6 +801,7 @@
     });
 
     dom.stageMale.classList.toggle('active', plateName === 'male');
+    dom.stageFemale.classList.toggle('active', plateName === 'female');
     dom.stageBrain.classList.toggle('active', plateName === 'brain');
     dom.brainPlaneBar.classList.toggle('visible', plateName === 'brain');
     dom.btnLabels.classList.toggle('active', state.showLabels[plateName]);
@@ -1214,7 +1264,7 @@
         const target = ANATOMY_DB[rid];
         const plateTag = target.plates.includes(state.plate)
           ? ''
-          : (target.plates[0] === 'brain' ? '脑图版' : '全身图版');
+          : (target.plates[0] === 'brain' ? '脑图版' : (target.plates[0] === 'female' ? '女性图版' : '男性图版'));
         return `
           <button type="button" class="xref-btn" data-xref="${rid}">
             <span>${escapeHtml(target.nameZh)}</span>
@@ -1442,7 +1492,7 @@
       dom.panelBody.innerHTML = `
         ${modeBtns}
         <div class="quiz-scorebar">
-          <span>PLATE: ${state.plate === 'male' ? 'WHOLE BODY' : 'BRAIN'}</span>
+          <span>PLATE: ${state.plate === 'brain' ? 'BRAIN' : (state.plate === 'female' ? 'FEMALE BODY' : 'MALE BODY')}</span>
           <span>命中 ${state.locateScore.correct}/${state.locateScore.total} (${acc}%)</span>
         </div>
         <div class="quiz-card">

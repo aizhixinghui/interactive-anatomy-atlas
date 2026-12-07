@@ -169,6 +169,34 @@
         { id: 'UBERON_0000947', label: '腔静脉孔 T10 · 食管裂孔 T12 · 主动脉裂孔 L2' }
       ],
       explanation: '经典解剖记忆口诀对应 T8 腔静脉孔（下腔静脉）、T10 食管裂孔（食管与迷走神经干）、T12 主动脉裂孔（腹主动脉、胸导管、奇静脉）。'
+    },
+    {
+      id: 'q13',
+      plate: 'female',
+      targetId: 'UBERON_0003889',
+      kicker: 'GYNECOLOGY · EMERGENCY',
+      prompt: '育龄女性停经 48 天后突发一侧下腹撕裂样剧痛伴休克征象，尿 hCG 阳性，后穹窿穿刺抽出暗红不凝血。最常见的受精卵异常着床部位是？',
+      options: [
+        { id: 'UBERON_0003889', label: '输卵管壶腹部' },
+        { id: 'UBERON_0000992', label: '卵巢皮质' },
+        { id: 'UBERON_0000002', label: '子宫颈管' },
+        { id: 'UBERON_0000996', label: '阴道后穹窿' }
+      ],
+      explanation: '输卵管妊娠占异位妊娠 95% 以上，其中管腔宽大、皱襞繁密的壶腹部占绝大多数（约 70–80%），破裂后盆腔大出血积聚于直肠子宫陷凹（Douglas 陷凹）。'
+    },
+    {
+      id: 'q14',
+      plate: 'female',
+      targetId: 'UBERON_0000002',
+      kicker: 'GYNECOLOGIC ONCOLOGY · SCREENING',
+      prompt: '高危型人乳头瘤病毒（HPV 16/18）持续感染最易诱发宫颈鳞状上皮内病变及浸润癌的特定解剖区域是？',
+      options: [
+        { id: 'UBERON_0000002', label: '子宫颈鳞柱交界转化区 (TZ)' },
+        { id: 'UBERON_0001295', label: '子宫底功能层内膜' },
+        { id: 'UBERON_0000992', label: '卵巢门髓质' },
+        { id: 'UBERON_0001987', label: '胎盘绒毛间隙' }
+      ],
+      explanation: '子宫颈原始与生理鳞柱交界之间的转化区（Transformation Zone）处于活跃的鳞状化生状态，未成熟化生基底细胞对高危型 HPV 整合最为易感。'
     }
   ];
 
@@ -182,6 +210,14 @@
       'UBERON_0001043', 'UBERON_0002369', 'UBERON_0000473', 'UBERON_0002367',
       'UBERON_0000955', 'UBERON_0002240', 'UBERON_0002037', 'UBERON_0000007',
       'UBERON_0001154'
+    ],
+    female: [
+      'UBERON_0000995', 'UBERON_0000992', 'UBERON_0003889', 'UBERON_0000002',
+      'UBERON_0001295', 'UBERON_0000996', 'UBERON_0001987', 'UBERON_0000948',
+      'UBERON_0002048', 'UBERON_0002107', 'UBERON_0000945', 'UBERON_0002113',
+      'UBERON_0002106', 'UBERON_0001264', 'UBERON_0002046', 'UBERON_0001103',
+      'UBERON_0001134', 'UBERON_0001155', 'UBERON_0002108', 'UBERON_0001255',
+      'UBERON_0000955', 'UBERON_0002037'
     ],
     brain: [
       'UBERON_0001870', 'UBERON_0000451', 'UBERON_0001872', 'UBERON_0001871',
