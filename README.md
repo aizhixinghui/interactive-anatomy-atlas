@@ -1,65 +1,74 @@
 # Atlas Anatomicus
 
-基于 `@ebi-gene-expression-group/anatomogram` 与 UBERON 解剖学本体构建的交互式人体解剖学参考图谱，采用构建期单文件内联打包，生成可直接离线打开、零 `fetch` 请求的自包含 `index.html`。
+**English** | [简体中文](./README.zh-CN.md)
 
-## 核心特性
+An interactive human anatomy reference atlas built with [`@ebi-gene-expression-group/anatomogram`](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram) and the [UBERON](https://obophenotype.github.io/uberon/) anatomy ontology. Compiled at build time into a single self-contained `index.html` that opens offline with **zero `fetch` requests**.
 
-- **双解剖图版直接内联**：内置经 SVGO 优化的 `homo_sapiens.male.svg`（82 个本体标注）与 `homo_sapiens.brain.svg`（28 个本体标注），优化时严格保留所有 UBERON/CL 本体 ID（`cleanupIds: false`），加载时自动移除 `visibility="hidden"` 并写入默认暖褐描边与填充。
-- **13 大全身身体系统**：支持按神经、心血管、血液造血、呼吸、消化、泌尿、内分泌、淋巴免疫、骨骼、肌肉、体被脂肪、感觉器官、生殖系统筛选与图谱水彩着色切换。
-- **四切面精细脑部视图**：将 28 个脑区划分为皮质脑叶、边缘系统、基底核、间脑内分泌、脑干小脑、脑室脑膜 6 大分区，内置腹侧面、水平切面、正中矢状面、背外侧面快捷聚焦导航与防重叠引线标注。
-- **四标签页医学参考面板**：覆盖全部 101 个唯一本体结构，提供**概述**（含脑区 Brodmann/纤维束/递质卡片与定量参数）、**生理与通路**（血供、神经支配、组织学与跨图版跳转）、**临床关联**及**自测**（临床病例题 + 图版定位挑战）。
-- **物理质感触感音效**：基于 Web Audio API 实时合成悬停微顿、点选木击、翻页与图版切换音效，支持一键静音。
+## Key Features
 
-## 快捷键
+- **Three Embedded Anatomical Plates**: Directly inlines SVGO-optimized `homo_sapiens.male.svg` (82 ontology regions), `homo_sapiens.female.svg` (83 ontology regions), and `homo_sapiens.brain.svg` (28 ontology regions). Preserves every UBERON/CL identifier (`cleanupIds: false`), strips `visibility="hidden"`, and applies warm archival default fill and stroke styles before interactive styling.
+- **13 Classical Body Systems**: Filter and tint structures across Nervous, Cardiovascular, Hematologic, Respiratory, Digestive, Urinary, Endocrine, Lymphatic/Immune, Skeletal, Muscular, Integumentary/Adipose, Sensory, and Reproductive systems.
+- **Detailed Four-Plane Brain View**: Organizes 28 neuroanatomical structures into 6 subdivisions (Cortical Lobes, Limbic System, Basal Ganglia, Diencephalon/Endocrine, Brainstem & Cerebellum, Meninges & Ventricles) with quick-focus navigation for Ventral, Axial, Midsagittal, and Lateral planes plus non-overlapping leader-line callouts.
+- **In-Depth Muscular System Reference**: Interactive 4-region skeletal muscle atlas (Head & Neck, Trunk & Core, Upper Limb, Lower Limb) with origin, insertion, innervation, and action cards; Type I / IIa / IIx fiber classification; 3-tissue comparison matrix (Skeletal / Cardiac / Smooth); visceral smooth-muscle pharmacology; and diaphragm T8/T10/T12 hiatus reference.
+- **Four-Tab Medical Reference Inspector**: Covers all unique ontology entries across Male, Female, and Brain plates with **Overview** (summary, topography, biometrics, Brodmann/tract/neurotransmitter profiles), **Physiology & Pathways** (blood supply, innervation, histology, cross-plate navigation), **Clinical Correlations**, and **Self-Quiz** (14 clinical vignettes + click-to-locate challenges).
+- **Physical Tactile Audio Feedback**: Real-time Web Audio API synthesis for subtle hover ticks, selection clicks, tab turns, and plate transitions, with one-click mute.
 
-| 快捷键 | 功能 |
+## Keyboard Shortcuts
+
+| Shortcut | Action |
 | --- | --- |
-| `/` | 聚焦解剖结构搜索框 |
-| `C` | 切换系统图谱着色 / 素描单色模式 |
-| `L` | 开关解剖引线标注 |
-| `0` | 重置缩放与平移视图 |
-| `M` | 切换音效静音 |
+| `/` | Focus structure search input |
+| `C` | Toggle system watercolor tint / monochrome etching mode |
+| `L` | Toggle SVG leader-line anatomical labels |
+| `0` | Reset zoom and pan |
+| `M` | Toggle sound mute |
+| `Esc` | Exit locate quiz or blur search |
 
-## 项目结构
+## Project Structure
 
 ```text
-interactive_ui/
-├── build.js                        # SVGO 优化、本体 ID 校验与单文件 HTML 构建脚本
-├── index.html                      # 构建产物：零 fetch 请求的自包含单文件应用
-├── package.json                    # 依赖与构建脚本定义
+interactive-anatomy-atlas/
+├── build.js                        # SVGO optimization, ontology ID verification & single-file HTML bundler
+├── index.html                      # Build artifact: self-contained single-file app (zero fetch requests)
+├── package.json                    # Dependencies and build script
+├── README.md                       # English documentation (default)
+├── README.zh-CN.md                 # Simplified Chinese documentation
 └── src/
-    ├── styles.css                  # 暖羊皮纸医学参考视觉系统与 SVG 交互样式
-    ├── app.js                      # SVG 初始化、图层排序、缩放平移、检索与自测逻辑
+    ├── styles.css                  # Warm archival medical-reference design system & SVG state styles
+    ├── app.js                      # SVG initialization, z-order sorting, pan/zoom, search & quiz engine
     ├── audio/
-    │   └── tactile-audio.js        # Web Audio API 物理触感音效引擎
+    │   └── tactile-audio.js        # Web Audio API tactile sound synthesizer
     └── data/
-        ├── anatomy-brain.js        # 脑图版 28 个结构医学条目
-        ├── brain-neuro-meta.js     # 脑区 6 大分区、Brodmann 分区、纤维束与递质数据
-        ├── anatomy-male-viscera.js # 全身内脏系统医学条目
-        ├── anatomy-male-systems.js # 全身其余系统医学条目
-        └── quiz-bank.js            # 临床病例选择题库与图版定位挑战题池
+        ├── anatomy-brain.js        # 28 brain plate structures
+        ├── brain-neuro-meta.js     # 6 neuroanatomical subdivisions, Brodmann areas, tracts & transmitters
+        ├── anatomy-male-viscera.js # Whole-body visceral structures
+        ├── anatomy-male-systems.js # Whole-body systemic structures
+        ├── anatomy-female.js       # Female-specific reproductive structures & bone tissue mapping
+        ├── muscular-meta.js        # Regional skeletal muscle atlas, fiber types, smooth muscle & diaphragm tables
+        └── quiz-bank.js            # 14 clinical vignettes & per-plate locate challenge pools
 ```
 
-## 快速开始
+## Quick Start
 
-### 直接使用
+### Use Directly
 
-构建产物 `index.html` 为完全自包含单文件，直接在浏览器打开或部署至任意静态 Web 服务器（如 Nginx、GitHub Pages、OSS）即可使用。
+`index.html` is completely self-contained. Open it directly in any modern browser or host it on any static web server (Nginx, GitHub Pages, OSS, etc.).
 
-### 本地开发与重新构建
+### Local Development & Rebuild
 
 ```bash
 npm install
 npm run build
 ```
 
-执行 `npm run build` 会自动优化 `node_modules/@ebi-gene-expression-group/anatomogram` 中的 SVG 并重新生成根目录 `index.html`。
+Running `npm run build` optimizes the EBI anatomogram SVGs from `node_modules/@ebi-gene-expression-group/anatomogram`, verifies ontology ID preservation, and regenerates `index.html`.
 
-## 数据与图源致谢
+## Credits & Data Sources
 
-- 解剖矢量插图来自 [EMBL-EBI Gene Expression Group Anatomogram](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram)
-- 解剖学本体标识遵循 [UBERON](https://obophenotype.github.io/uberon/) 与 [Cell Ontology (CL)](https://obophenotype.github.io/cell-ontology/)
+- Anatomical vector illustrations from [EMBL-EBI Gene Expression Group Anatomogram](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram)
+- Ontology identifiers follow [UBERON](https://obophenotype.github.io/uberon/) and [Cell Ontology (CL)](https://obophenotype.github.io/cell-ontology/)
 
 ## License
 
-本项目采用 [MIT License](./LICENSE) 开源许可。
+Released under the [MIT License](./LICENSE).
+
