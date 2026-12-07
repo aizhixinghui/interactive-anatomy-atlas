@@ -123,11 +123,25 @@
     global.ANATOMY_FEMALE_DATA || {}
   );
 
+  // Merge all English medical reference overlays
+  const ANATOMY_EN_DB = Object.assign(
+    {},
+    global.ANATOMY_EN_BRAIN || {},
+    global.ANATOMY_EN_MALE_VISCERA || {},
+    global.ANATOMY_EN_MALE_SYSTEMS || {},
+    global.ANATOMY_EN_FEMALE || {}
+  );
+  const EN_BRAIN_META = global.ANATOMY_EN_BRAIN_META || {};
+  const EN_MUSCULAR = global.ANATOMY_EN_MUSCULAR || {};
+  const EN_QUIZ = global.ANATOMY_EN_QUIZ || {};
+
+  const I18N = global.ATLAS_I18N;
   const AudioFX = global.TactileAudio;
   const QUIZ_BANK = global.ANATOMY_QUIZ_BANK || [];
   const LOCATE_POOL = global.ANATOMY_LOCATE_POOL || { male: [], female: [], brain: [] };
 
   const state = {
+    lang: I18N ? I18N.detectInitialLang() : 'zh',
     plate: 'male',
     selectedId: 'UBERON_0000948',
     hoveredId: null,
@@ -177,8 +191,47 @@
     brain: []
   };
 
+  function L(key) {
+    const dict = (I18N && I18N.UI_STRINGS[state.lang]) || (I18N && I18N.UI_STRINGS.zh) || {};
+    const val = dict[key];
+    if (typeof val === 'function') {
+      return val.apply(null, Array.prototype.slice.call(arguments, 1));
+    }
+    return val !== undefined ? val : key;
+  }
+
+  function getItemPrimaryName(item) {
+    if (!item) return '';
+    return state.lang === 'en' ? item.nameEn : item.nameZh;
+  }
+
+  function getItemSecondaryName(item) {
+    if (!item) return '';
+    return state.lang === 'en' ? item.nameZh : item.nameEn;
+  }
+
+  function getLocalizedItem(rawItem) {
+    if (!rawItem || state.lang !== 'en') return rawItem;
+    const en = ANATOMY_EN_DB[rawItem.id] || {};
+    const enBrain = EN_BRAIN_META[rawItem.id] || {};
+    const enMusc = EN_MUSCULAR[rawItem.id] || null;
+    return Object.assign({}, rawItem, en, {
+      brodmann: enBrain.brodmann || rawItem.brodmann,
+      tracts: enBrain.tracts || rawItem.tracts,
+      neurotransmitters: enBrain.transmitters || rawItem.neurotransmitters,
+      muscularDetail: enMusc || rawItem.muscularDetail
+    });
+  }
+
   function getCategoryList(plateName) {
     return plateName === 'brain' ? BRAIN_REGIONS_META : SYSTEMS_META;
+  }
+
+  function getCategoryLabel(cat, plateName) {
+    if (state.lang !== 'en' || !I18N) return cat.zh;
+    return plateName === 'brain'
+      ? (I18N.BRAIN_REGION_EN_MAP[cat.id] || cat.zh)
+      : (I18N.SYSTEM_EN_MAP[cat.id] || cat.zh);
   }
 
   function getItemCategory(item, plateName) {
@@ -188,6 +241,12 @@
 
   function getItemCategoryZh(item, plateName) {
     if (!item) return '';
+    if (state.lang === 'en' && I18N) {
+      if (plateName === 'brain') {
+        return I18N.BRAIN_REGION_EN_MAP[item.brainRegion || 'cortex'] || item.brainRegionZh || item.systemZh;
+      }
+      return I18N.SYSTEM_FULL_EN_MAP[item.system] || item.systemZh;
+    }
     return plateName === 'brain' ? (item.brainRegionZh || item.systemZh) : item.systemZh;
   }
 
@@ -203,6 +262,7 @@
   function init() {
     dom = {
       plateBtns: document.querySelectorAll('.plate-btn'),
+      langBtns: document.querySelectorAll('.lang-btn'),
       soundBtn: document.getElementById('btn-sound'),
       soundLabel: document.getElementById('sound-label'),
       searchInput: document.getElementById('search-input'),
@@ -262,8 +322,89 @@
     dom.stageBrain.classList.toggle('atlas-tint-on', state.atlasTint);
 
     bindControls();
+    applyStaticLanguage();
     renderSystemFilters();
     switchPlate('male', false);
+  }
+
+  function applyStaticLanguage() {
+    document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+    document.title = L('pageTitle');
+
+    dom.langBtns.forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-lang') === state.lang);
+    });
+
+    const plateLabels = {
+      male: L('plateMaleBtn'),
+      female: L('plateFemaleBtn'),
+      brain: L('plateBrainBtn')
+    };
+    dom.plateBtns.forEach((btn) => {
+      const p = btn.getAttribute('data-plate');
+      const spans = btn.querySelectorAll('span');
+      if (spans.length >= 2 && plateLabels[p]) {
+        spans[1].textContent = plateLabels[p];
+      }
+    });
+
+    dom.soundBtn.title = L('soundTitle');
+    dom.soundLabel.textContent = dom.soundBtn.classList.contains('muted') ? L('soundOff') : L('soundOn');
+    dom.searchInput.placeholder = L('searchPlaceholder');
+    dom.btnTint.textContent = L('tintBtn');
+    dom.btnTint.title = L('tintTitle');
+    dom.btnLabels.textContent = L('labelsBtn');
+    dom.btnLabels.title = L('labelsTitle');
+
+    const planeMap = {
+      all: L('planeAll'),
+      ventral: L('planeVentral'),
+      axial: L('planeAxial'),
+      sagittal: L('planeSagittal'),
+      lateral: L('planeLateral')
+    };
+    dom.planeChips.forEach((btn) => {
+      const p = btn.getAttribute('data-plane');
+      if (planeMap[p]) btn.textContent = planeMap[p];
+    });
+
+    dom.locateSkip.textContent = L('locateSkip');
+    dom.locateExit.textContent = L('locateExit');
+    dom.zoomReset.textContent = L('zoomReset');
+
+    const tabMap = {
+      overview: L('tabOverview'),
+      physiology: L('tabPhysiology'),
+      clinical: L('tabClinical'),
+      quiz: L('tabQuiz')
+    };
+    dom.tabBtns.forEach((btn) => {
+      const tb = btn.getAttribute('data-tab');
+      if (tabMap[tb]) btn.textContent = tabMap[tb];
+    });
+  }
+
+  function setLanguage(lang) {
+    if (lang !== 'en' && lang !== 'zh') return;
+    if (lang === state.lang) return;
+    state.lang = lang;
+    if (I18N) I18N.saveLang(lang);
+    AudioFX.tab();
+    applyStaticLanguage();
+    updatePlateHeaderText(state.plate);
+    const brainSvg = dom.stageBrain ? dom.stageBrain.querySelector('svg') : null;
+    if (brainSvg) injectBrainPlaneAnnotations(brainSvg);
+    renderSystemFilters();
+    renderStructureList();
+    renderSpecimenHeader();
+    renderInspectorBody();
+    renderSvgCalloutLabels(state.plate);
+    if (state.locateActive && state.locateTargetId) {
+      const target = ANATOMY_DB[state.locateTargetId];
+      if (target) {
+        dom.locatePrompt.innerHTML = L('locatePromptHtml', escapeHtml(getItemPrimaryName(target)), escapeHtml(getItemSecondaryName(target)));
+      }
+    }
   }
 
   function getPlateStage(plateName) {
@@ -410,6 +551,8 @@
   }
 
   function injectBrainPlaneAnnotations(svgEl) {
+    const prev = svgEl.querySelector('.atlas-plane-overlay');
+    if (prev) prev.remove();
     const ns = 'http://www.w3.org/2000/svg';
     const g = document.createElementNS(ns, 'g');
     g.setAttribute('class', 'atlas-plane-overlay');
@@ -430,12 +573,19 @@
     g.appendChild(mkLine(71.8, 2, 71.8, 120));
     g.appendChild(mkLine(2, 63.2, 141.5, 63.2));
 
-    const planes = [
-      { x: -7, y: 2.5, en: 'I · VENTRAL VIEW', zh: '腹侧面观 · 脑干与颅底' },
-      { x: 75, y: 2.5, en: 'II · AXIAL SECTION', zh: '水平切面 · 深部基底核' },
-      { x: -7, y: 66.8, en: 'III · MIDSAGITTAL', zh: '正中矢状面 · 边缘与间脑' },
-      { x: 75, y: 66.8, en: 'IV · LATERAL VIEW', zh: '背外侧面观 · 皮质脑叶' }
-    ];
+    const planes = state.lang === 'en'
+      ? [
+        { x: -7, y: 2.5, en: 'I · VENTRAL VIEW', zh: 'Brainstem & Cranial Base' },
+        { x: 75, y: 2.5, en: 'II · AXIAL SECTION', zh: 'Deep Basal Ganglia' },
+        { x: -7, y: 66.8, en: 'III · MIDSAGITTAL', zh: 'Limbic & Diencephalon' },
+        { x: 75, y: 66.8, en: 'IV · LATERAL VIEW', zh: 'Cortical Lobes' }
+      ]
+      : [
+        { x: -7, y: 2.5, en: 'I · VENTRAL VIEW', zh: '腹侧面观 · 脑干与颅底' },
+        { x: 75, y: 2.5, en: 'II · AXIAL SECTION', zh: '水平切面 · 深部基底核' },
+        { x: -7, y: 66.8, en: 'III · MIDSAGITTAL', zh: '正中矢状面 · 边缘与间脑' },
+        { x: 75, y: 66.8, en: 'IV · LATERAL VIEW', zh: '背外侧面观 · 皮质脑叶' }
+      ];
 
     planes.forEach((p) => {
       const tEn = document.createElementNS(ns, 'text');
@@ -491,8 +641,10 @@
       const cg = document.createElementNS(ns, 'g');
       cg.setAttribute('class', 'atlas-callout-group' + (isActive ? ' is-active' : ''));
 
-      const labelText = item.nameZh.replace(/\s*\(.*?\)/g, '');
-      const textWidth = Math.max(8, labelText.length * 2.15 + 2.6);
+      const rawLabel = getItemPrimaryName(item).replace(/\s*\(.*?\)/g, '');
+      const labelText = state.lang === 'en' && rawLabel.length > 18 ? rawLabel.slice(0, 17) + '…' : rawLabel;
+      const charW = state.lang === 'en' ? 1.28 : 2.15;
+      const textWidth = Math.max(8, labelText.length * charW + 2.8);
       const boxH = 3.5;
       const boxX = a.align === 'end' ? a.lx - textWidth : a.lx;
       const boxY = a.ly - boxH / 2;
@@ -572,10 +724,16 @@
       });
     });
 
+    dom.langBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setLanguage(btn.getAttribute('data-lang'));
+      });
+    });
+
     dom.soundBtn.addEventListener('click', () => {
       const muted = AudioFX.toggleMute();
       dom.soundBtn.classList.toggle('muted', muted);
-      dom.soundLabel.textContent = muted ? '静音' : '音效';
+      dom.soundLabel.textContent = muted ? L('soundOff') : L('soundOn');
     });
 
     dom.btnTint.addEventListener('click', () => {
@@ -733,17 +891,17 @@
 
     // During Locate-Quiz, hide structure name in tooltip so user genuinely tests themselves
     if (state.locateActive) {
-      dom.calloutZh.textContent = '点选此结构以确认';
-      dom.calloutEn.textContent = 'Click to verify location';
+      dom.calloutZh.textContent = L('hoverLocateZh');
+      dom.calloutEn.textContent = L('hoverLocateEn');
       dom.calloutId.textContent = 'LOCATE MODE';
       dom.calloutSys.textContent = '';
     } else {
       const item = ANATOMY_DB[id];
       if (!item) return;
-      dom.calloutZh.textContent = item.nameZh;
-      dom.calloutEn.textContent = item.nameEn;
+      dom.calloutZh.textContent = getItemPrimaryName(item);
+      dom.calloutEn.textContent = getItemSecondaryName(item);
       dom.calloutId.textContent = item.id;
-      dom.calloutSys.textContent = item.systemZh;
+      dom.calloutSys.textContent = getItemCategoryZh(item, state.plate);
     }
     dom.callout.classList.add('visible');
     positionCallout(e);
@@ -807,13 +965,7 @@
     dom.btnLabels.classList.toggle('active', state.showLabels[plateName]);
     dom.btnTint.classList.toggle('active', state.atlasTint);
 
-    const meta = PLATE_META[plateName];
-    dom.plateTag.textContent = meta.tag;
-    dom.plateTitle.textContent = meta.title;
-    dom.plateCaption.textContent = meta.caption;
-    dom.plateCount.textContent = plateName === 'brain'
-      ? `${plateIds[plateName].length} 个脑区 · 6 大分区`
-      : `${plateIds[plateName].length} 个结构 · 13 大系统`;
+    updatePlateHeaderText(plateName);
 
     state.systemFilter = 'all';
     renderSystemFilters();
@@ -821,12 +973,24 @@
 
     // Ensure selectedId exists on the active plate
     if (autoSelectDefault || !plateIds[plateName].includes(state.selectedId)) {
-      state.selectedId = meta.defaultId;
+      state.selectedId = PLATE_META[plateName].defaultId;
     }
 
     renderStructureList();
     selectStructure(state.selectedId, { playSound: false, scrollIndex: false });
     renderSvgCalloutLabels(plateName);
+  }
+
+  function updatePlateHeaderText(plateName) {
+    const meta = PLATE_META[plateName];
+    dom.plateTag.textContent = meta.tag;
+    dom.plateTitle.textContent = plateName === 'brain'
+      ? L('plateBrainTitle')
+      : (plateName === 'female' ? L('plateFemaleTitle') : L('plateMaleTitle'));
+    dom.plateCaption.textContent = plateName === 'brain' ? L('plateBrainCaption') : L('plateBodyCaption');
+    dom.plateCount.textContent = plateName === 'brain'
+      ? L('plateBrainCount', plateIds[plateName].length)
+      : L('plateBodyCount', plateIds[plateName].length);
   }
 
   function selectStructure(id, opts) {
@@ -951,7 +1115,7 @@
       const dot = s.id === 'all'
         ? ''
         : `<span class="sys-dot" style="background:${s.color}"></span>`;
-      return `<button type="button" class="sys-pill ${active}" data-sys="${s.id}">${dot}${s.zh}</button>`;
+      return `<button type="button" class="sys-pill ${active}" data-sys="${s.id}">${dot}${escapeHtml(getCategoryLabel(s, state.plate))}</button>`;
     }).join('');
 
     dom.systemFilters.querySelectorAll('.sys-pill').forEach((btn) => {
@@ -988,11 +1152,11 @@
     dom.indexCount.textContent = `${filtered.length} / ${ids.length}`;
 
     if (filtered.length === 0) {
-      dom.structureList.innerHTML = '<div class="empty-list">未找到匹配的解剖结构</div>';
+      dom.structureList.innerHTML = `<div class="empty-list">${escapeHtml(L('emptySearch'))}</div>`;
       return;
     }
 
-    // Group by active plate category (body system on male, neuroanatomical subdivision on brain)
+    // Group by active plate category (body system on male/female, neuroanatomical subdivision on brain)
     const groups = new Map();
     filtered.forEach((item) => {
       const catId = getItemCategory(item, state.plate);
@@ -1012,8 +1176,8 @@
         html += `
           <button type="button" class="structure-item ${sel}" data-id="${item.id}">
             <span class="structure-item-main">
-              <span class="structure-item-zh">${escapeHtml(item.nameZh)}</span>
-              <span class="structure-item-en">${escapeHtml(item.nameEn)}</span>
+              <span class="structure-item-zh">${escapeHtml(getItemPrimaryName(item))}</span>
+              <span class="structure-item-en">${escapeHtml(getItemSecondaryName(item))}</span>
             </span>
             <span class="structure-item-id">${shortId}</span>
           </button>
@@ -1055,17 +1219,20 @@
     const item = ANATOMY_DB[state.selectedId];
     if (!item) return;
     dom.specId.textContent = item.id;
-    dom.specSys.textContent = (state.plate === 'brain' && item.brainRegionZh)
-      ? `${item.brainRegionZh} · ${item.systemZh}`
-      : item.systemZh;
-    dom.specZh.textContent = item.nameZh;
-    dom.specEn.textContent = item.nameEn;
+    const sysLabel = getItemCategoryZh(item, state.plate === 'brain' ? 'male' : state.plate);
+    const brainLabel = item.brainRegion ? getItemCategoryZh(item, 'brain') : '';
+    dom.specSys.textContent = (state.plate === 'brain' && brainLabel)
+      ? `${brainLabel} · ${sysLabel}`
+      : sysLabel;
+    dom.specZh.textContent = getItemPrimaryName(item);
+    dom.specEn.textContent = getItemSecondaryName(item);
     dom.specLatin.textContent = item.latin;
   }
 
   function renderInspectorBody() {
-    const item = ANATOMY_DB[state.selectedId];
-    if (!item) return;
+    const rawItem = ANATOMY_DB[state.selectedId];
+    if (!rawItem) return;
+    const item = getLocalizedItem(rawItem);
 
     if (state.activeTab === 'overview') {
       renderOverviewTab(item);
@@ -1080,8 +1247,11 @@
   }
 
   function renderOverviewTab(item) {
-    const aliasHtml = item.aliasOf && ANATOMY_DB[item.aliasOf]
-      ? `<div class="alias-note">图谱映射说明：该本体术语在当前 SVG 中与 <strong>${escapeHtml(ANATOMY_DB[item.aliasOf].nameZh)}</strong> (${item.aliasOf}) 共享解剖区域轮廓。</div>`
+    const aliasTarget = item.aliasOf && ANATOMY_DB[item.aliasOf];
+    const aliasHtml = aliasTarget
+      ? (state.lang === 'en'
+        ? `<div class="alias-note">Plate mapping note: This ontology term shares anatomical geometry with <strong>${escapeHtml(aliasTarget.nameEn)}</strong> (${item.aliasOf}) on the current SVG.</div>`
+        : `<div class="alias-note">图谱映射说明：该本体术语在当前 SVG 中与 <strong>${escapeHtml(aliasTarget.nameZh)}</strong> (${item.aliasOf}) 共享解剖区域轮廓。</div>`)
       : '';
 
     const metricsHtml = (item.metrics || []).map((m) => `
@@ -1093,28 +1263,33 @@
 
     const funcsHtml = (item.functions || []).map((f) => `<li>${escapeHtml(f)}</li>`).join('');
 
+    const planeLabelMap = L('planeLabels') || {};
+    const neuroViewLabel = state.lang === 'en'
+      ? (planeLabelMap[item.brainView] || 'Brain Plate')
+      : (item.brainViewZh || '脑图版');
+
     const neuroCardHtml = item.brainRegion
       ? `
         <div class="neuro-profile-card">
           <div class="neuro-profile-header">
             <span class="neuro-region-badge">
               <span class="sys-dot" style="background:${getCategoryColor(item.brainRegion, 'brain')}"></span>
-              ${escapeHtml(item.brainRegionZh)}
+              ${escapeHtml(getItemCategoryZh(item, 'brain'))}
             </span>
             <button type="button" class="plane-jump-btn" data-jump-plane="${escapeHtml(item.brainView || 'all')}">
-              聚焦 · ${escapeHtml(item.brainViewZh || '脑图版')}
+              ${escapeHtml(L('jumpPlaneBtn'))} · ${escapeHtml(neuroViewLabel)}
             </button>
           </div>
           <div class="neuro-meta-row">
-            <span class="neuro-meta-key">分区 / 核团</span>
+            <span class="neuro-meta-key">${escapeHtml(L('neuroBrodmann'))}</span>
             <span class="neuro-meta-val">${escapeHtml(item.brodmann || '—')}</span>
           </div>
           <div class="neuro-meta-row">
-            <span class="neuro-meta-key">纤维束环路</span>
+            <span class="neuro-meta-key">${escapeHtml(L('neuroTracts'))}</span>
             <span class="neuro-meta-val">${escapeHtml(item.tracts || '—')}</span>
           </div>
           <div class="neuro-meta-row">
-            <span class="neuro-meta-key">主导递质</span>
+            <span class="neuro-meta-key">${escapeHtml(L('neuroTransmitters'))}</span>
             <span class="neuro-meta-val">${escapeHtml(item.neurotransmitters || '—')}</span>
           </div>
         </div>
@@ -1125,22 +1300,22 @@
       ${aliasHtml}
       ${neuroCardHtml}
       <section class="section-block">
-        <h3 class="section-heading">Anatomical Summary · 结构概述</h3>
+        <h3 class="section-heading">${escapeHtml(L('secSummary'))}</h3>
         <p class="prose">${escapeHtml(item.summary)}</p>
       </section>
 
       <section class="section-block">
-        <h3 class="section-heading">Topography · 解剖定位与毗邻</h3>
+        <h3 class="section-heading">${escapeHtml(L('secTopography'))}</h3>
         <p class="prose-muted">${escapeHtml(item.location)}</p>
       </section>
 
       <section class="section-block">
-        <h3 class="section-heading">Biometric Parameters · 定量参考数据</h3>
+        <h3 class="section-heading">${escapeHtml(L('secMetrics'))}</h3>
         <div class="metrics-grid">${metricsHtml}</div>
       </section>
 
       <section class="section-block">
-        <h3 class="section-heading">Core Functions · 核心生理功能</h3>
+        <h3 class="section-heading">${escapeHtml(L('secFunctions'))}</h3>
         <ul class="editorial-list">${funcsHtml}</ul>
       </section>
       ${renderMuscularOverviewExtra(item)}
@@ -1174,27 +1349,28 @@
       const activeGroup = md.muscleGroups.find((g) => g.region === state.muscleRegion) || md.muscleGroups[0];
       const tabsHtml = md.muscleGroups.map((g) => {
         const active = g.region === activeGroup.region ? 'active' : '';
-        return `<button type="button" class="muscle-region-btn ${active}" data-mregion="${g.region}">${escapeHtml(g.regionZh)} (${g.muscles.length})</button>`;
+        const regLabel = g.regionEn || g.regionZh;
+        return `<button type="button" class="muscle-region-btn ${active}" data-mregion="${g.region}">${escapeHtml(regLabel)} (${g.muscles.length})</button>`;
       }).join('');
 
       const cardsHtml = activeGroup.muscles.map((m) => `
         <div class="muscle-card">
           <div class="muscle-card-head">
-            <span class="muscle-card-name">${escapeHtml(m.nameZh)}</span>
+            <span class="muscle-card-name">${escapeHtml(m.nameEn || m.nameZh)}</span>
             <span class="muscle-card-latin">${escapeHtml(m.latin)}</span>
           </div>
           <div class="muscle-meta-grid">
-            <span class="muscle-meta-k">起点</span><span class="muscle-meta-v">${escapeHtml(m.origin)}</span>
-            <span class="muscle-meta-k">止点</span><span class="muscle-meta-v">${escapeHtml(m.insertion)}</span>
-            <span class="muscle-meta-k">支配神经</span><span class="muscle-meta-v">${escapeHtml(m.nerve)}</span>
-            <span class="muscle-meta-k">核心动作</span><span class="muscle-meta-v">${escapeHtml(m.action)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('mOrigin'))}</span><span class="muscle-meta-v">${escapeHtml(m.origin)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('mInsertion'))}</span><span class="muscle-meta-v">${escapeHtml(m.insertion)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('mNerve'))}</span><span class="muscle-meta-v">${escapeHtml(m.nerve)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('mAction'))}</span><span class="muscle-meta-v">${escapeHtml(m.action)}</span>
           </div>
         </div>
       `).join('');
 
       return `
         <section class="section-block">
-          <h3 class="section-heading">Regional Muscle Atlas · 全身主要肌群起止点与神经支配</h3>
+          <h3 class="section-heading">${escapeHtml(L('secMuscleAtlas'))}</h3>
           <div class="muscle-region-tabs">${tabsHtml}</div>
           ${cardsHtml}
         </section>
@@ -1208,16 +1384,16 @@
             <span class="muscle-card-name">${escapeHtml(s.site)}</span>
           </div>
           <div class="muscle-meta-grid">
-            <span class="muscle-meta-k">受体通路</span><span class="muscle-meta-v">${escapeHtml(s.receptor)}</span>
-            <span class="muscle-meta-k">生理作用</span><span class="muscle-meta-v">${escapeHtml(s.role)}</span>
-            <span class="muscle-meta-k">代表药物</span><span class="muscle-meta-v">${escapeHtml(s.drugs)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('sReceptor'))}</span><span class="muscle-meta-v">${escapeHtml(s.receptor)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('sRole'))}</span><span class="muscle-meta-v">${escapeHtml(s.role)}</span>
+            <span class="muscle-meta-k">${escapeHtml(L('sDrugs'))}</span><span class="muscle-meta-v">${escapeHtml(s.drugs)}</span>
           </div>
         </div>
       `).join('');
 
       return `
         <section class="section-block">
-          <h3 class="section-heading">Visceral Distribution & Pharmacology · 平滑肌分布与药物靶点</h3>
+          <h3 class="section-heading">${escapeHtml(L('secSmoothDist'))}</h3>
           ${cardsHtml}
         </section>
       `;
@@ -1241,14 +1417,14 @@
 
       return `
         <section class="section-block">
-          <h3 class="section-heading">Diaphragmatic Apertures · 膈肌三大裂孔对照</h3>
+          <h3 class="section-heading">${escapeHtml(L('secHiatus'))}</h3>
           <table class="ref-table">
-            <thead><tr><th>平面</th><th>裂孔与穿行结构</th><th>呼吸期效应</th></tr></thead>
+            <thead><tr><th>${escapeHtml(L('thLevel'))}</th><th>${escapeHtml(L('thAperture'))}</th><th>${escapeHtml(L('thPhaseEffect'))}</th></tr></thead>
             <tbody>${hiatusRows}</tbody>
           </table>
         </section>
         <section class="section-block">
-          <h3 class="section-heading">Respiratory Synergy · 呼吸肌群协同分工</h3>
+          <h3 class="section-heading">${escapeHtml(L('secRespSynergy'))}</h3>
           ${synRows}
         </section>
       `;
@@ -1264,33 +1440,33 @@
         const target = ANATOMY_DB[rid];
         const plateTag = target.plates.includes(state.plate)
           ? ''
-          : (target.plates[0] === 'brain' ? '脑图版' : (target.plates[0] === 'female' ? '女性图版' : '男性图版'));
+          : (target.plates[0] === 'brain' ? L('plateTagBrain') : (target.plates[0] === 'female' ? L('plateTagFemale') : L('plateTagMale')));
         return `
           <button type="button" class="xref-btn" data-xref="${rid}">
-            <span>${escapeHtml(target.nameZh)}</span>
-            ${plateTag ? `<span class="xref-plate">${plateTag}</span>` : ''}
+            <span>${escapeHtml(getItemPrimaryName(target))}</span>
+            ${plateTag ? `<span class="xref-plate">${escapeHtml(plateTag)}</span>` : ''}
           </button>
         `;
       }).join('');
 
     dom.panelBody.innerHTML = `
       <section class="section-block">
-        <h3 class="section-heading">Mechanisms & Pathways · 生理机制与通路</h3>
+        <h3 class="section-heading">${escapeHtml(L('secMechanisms'))}</h3>
         <p class="prose">${escapeHtml(item.physiology)}</p>
       </section>
 
       <section class="section-block">
-        <h3 class="section-heading">Micro-Anatomy & Supply · 血供、神经与组织学</h3>
+        <h3 class="section-heading">${escapeHtml(L('secMicroAnatomy'))}</h3>
         <div class="fact-row">
-          <div class="fact-key">血管血供</div>
+          <div class="fact-key">${escapeHtml(L('factBlood'))}</div>
           <div class="fact-val">${escapeHtml(item.bloodSupply)}</div>
         </div>
         <div class="fact-row">
-          <div class="fact-key">神经支配</div>
+          <div class="fact-key">${escapeHtml(L('factInnervation'))}</div>
           <div class="fact-val">${escapeHtml(item.innervation)}</div>
         </div>
         <div class="fact-row">
-          <div class="fact-key">组织结构</div>
+          <div class="fact-key">${escapeHtml(L('factHistology'))}</div>
           <div class="fact-val">${escapeHtml(item.histology)}</div>
         </div>
       </section>
@@ -1298,7 +1474,7 @@
       ${renderMuscularPhysiologyExtra(item)}
 
       <section class="section-block">
-        <h3 class="section-heading">Cross-References · 关联解剖结构跳转</h3>
+        <h3 class="section-heading">${escapeHtml(L('secXrefs'))}</h3>
         <div class="xref-list">${xrefs}</div>
       </section>
     `;
@@ -1328,9 +1504,9 @@
       `).join('');
       html += `
         <section class="section-block">
-          <h3 class="section-heading">Muscle Fiber Classification · 肌纤维分型对照</h3>
+          <h3 class="section-heading">${escapeHtml(L('secFiberTypes'))}</h3>
           <table class="ref-table">
-            <thead><tr><th>类型</th><th>收缩速度</th><th>供能方式</th><th>耐疲劳与典型肌群</th></tr></thead>
+            <thead><tr><th>${escapeHtml(L('thFiberType'))}</th><th>${escapeHtml(L('thSpeed'))}</th><th>${escapeHtml(L('thMetabolism'))}</th><th>${escapeHtml(L('thFatigue'))}</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </section>
@@ -1353,9 +1529,9 @@
       }).join('');
       html += `
         <section class="section-block">
-          <h3 class="section-heading">Three Muscle Tissues · 三类肌组织鉴别矩阵</h3>
+          <h3 class="section-heading">${escapeHtml(L('secTissueCompare'))}</h3>
           <table class="ref-table">
-            <thead><tr><th>肌组织</th><th>横纹与细胞形态</th><th>控制方式</th><th>Ca²⁺ 偶联蛋白</th></tr></thead>
+            <thead><tr><th>${escapeHtml(L('thMuscleTissue'))}</th><th>${escapeHtml(L('thStriationCells'))}</th><th>${escapeHtml(L('thControl'))}</th><th>${escapeHtml(L('thCalcium'))}</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </section>
@@ -1369,25 +1545,40 @@
     const pathoHtml = (item.pathologies || []).map((p) => `
       <div class="pathology-card">
         <div class="pathology-name">${escapeHtml(p.name)}</div>
-        <div class="pathology-note">${escapeHtml(p.note)}</div>
+        <div class="pathology-note">${escapeHtml(p.note || p.desc || '')}</div>
       </div>
     `).join('');
 
-    dom.panelBody.innerHTML = `
-      <section class="section-block">
-        <h3 class="section-heading">Clinical Significance · 临床关联要点</h3>
-        <p class="prose">${escapeHtml(item.clinicalSummary)}</p>
-      </section>
+    const clinicalSummaryHtml = item.clinicalSummary
+      ? `
+        <section class="section-block">
+          <h3 class="section-heading">${state.lang === 'en' ? 'CLINICAL SIGNIFICANCE' : 'Clinical Significance · 临床关联要点'}</h3>
+          <p class="prose">${escapeHtml(item.clinicalSummary)}</p>
+        </section>
+      `
+      : '';
 
+    const diagnosticsHtml = item.diagnostics
+      ? `
+        <section class="section-block">
+          <h3 class="section-heading">${state.lang === 'en' ? 'DIAGNOSTICS & IMAGING' : 'Diagnostics & Exam · 影像与检查方法'}</h3>
+          <div class="pearl-box">${escapeHtml(item.diagnostics)}</div>
+        </section>
+      `
+      : `
+        <section class="section-block">
+          <h3 class="section-heading">${escapeHtml(L('secExamNote'))}</h3>
+          <div class="pearl-box">${escapeHtml(L('examNoteText', getItemPrimaryName(item), item.id))}</div>
+        </section>
+      `;
+
+    dom.panelBody.innerHTML = `
+      ${clinicalSummaryHtml}
       <section class="section-block">
-        <h3 class="section-heading">Classic Pathologies · 典型疾病与综合征</h3>
+        <h3 class="section-heading">${escapeHtml(L('secClinical'))}</h3>
         ${pathoHtml}
       </section>
-
-      <section class="section-block">
-        <h3 class="section-heading">Diagnostics & Exam · 影像与检查方法</h3>
-        <div class="pearl-box">${escapeHtml(item.diagnostics)}</div>
-      </section>
+      ${diagnosticsHtml}
     `;
   }
 
@@ -1395,13 +1586,16 @@
   function renderQuizTab() {
     const modeBtns = `
       <div class="quiz-mode-switch">
-        <button type="button" class="quiz-mode-btn ${state.quizMode === 'vignette' ? 'active' : ''}" data-qmode="vignette">临床病例问答</button>
-        <button type="button" class="quiz-mode-btn ${state.quizMode === 'locate' ? 'active' : ''}" data-qmode="locate">图谱定位测验</button>
+        <button type="button" class="quiz-mode-btn ${state.quizMode === 'vignette' ? 'active' : ''}" data-qmode="vignette">${escapeHtml(L('quizVignetteBtn'))}</button>
+        <button type="button" class="quiz-mode-btn ${state.quizMode === 'locate' ? 'active' : ''}" data-qmode="locate">${escapeHtml(L('quizLocateBtn'))}</button>
       </div>
     `;
 
     if (state.quizMode === 'vignette') {
-      const q = QUIZ_BANK[state.quizIdx % QUIZ_BANK.length];
+      const rawQ = QUIZ_BANK[state.quizIdx % QUIZ_BANK.length];
+      const q = (state.lang === 'en' && EN_QUIZ[rawQ.id])
+        ? Object.assign({}, rawQ, EN_QUIZ[rawQ.id])
+        : rawQ;
       const acc = state.quizScore.total
         ? Math.round((state.quizScore.correct / state.quizScore.total) * 100)
         : 0;
@@ -1421,11 +1615,11 @@
 
       const feedbackHtml = state.quizAnswered ? `
         <div class="quiz-feedback">
-          <strong>${state.quizChoice === q.targetId ? '回答正确。' : '解析参考：'}</strong>
+          <strong>${escapeHtml(state.quizChoice === q.targetId ? L('quizCorrectPrefix') : L('quizWrongPrefix'))}</strong>
           ${escapeHtml(q.explanation)}
           <div>
-            <button type="button" class="btn-primary" id="quiz-next">下一题</button>
-            <button type="button" class="btn-secondary" id="quiz-inspect" style="margin-left:8px;">在图谱查看该结构</button>
+            <button type="button" class="btn-primary" id="quiz-next">${escapeHtml(L('quizNextBtn'))}</button>
+            <button type="button" class="btn-secondary" id="quiz-inspect" style="margin-left:8px;">${escapeHtml(L('quizJumpStruct'))}</button>
           </div>
         </div>
       ` : '';
@@ -1434,7 +1628,7 @@
         ${modeBtns}
         <div class="quiz-scorebar">
           <span>CASE ${String((state.quizIdx % QUIZ_BANK.length) + 1).padStart(2, '0')} / ${String(QUIZ_BANK.length).padStart(2, '0')}</span>
-          <span>正确 ${state.quizScore.correct}/${state.quizScore.total} (${acc}%)</span>
+          <span>${escapeHtml(L('quizAccuracy'))} ${state.quizScore.correct}/${state.quizScore.total} (${acc}%)</span>
         </div>
         <div class="quiz-card">
           <div class="quiz-kicker">${escapeHtml(q.kicker)}</div>
@@ -1487,28 +1681,28 @@
       const acc = state.locateScore.total
         ? Math.round((state.locateScore.correct / state.locateScore.total) * 100)
         : 0;
-      const target = state.locateTargetId ? ANATOMY_DB[state.locateTargetId] : null;
+      const target = state.locateTargetId ? getLocalizedItem(ANATOMY_DB[state.locateTargetId]) : null;
 
       dom.panelBody.innerHTML = `
         ${modeBtns}
         <div class="quiz-scorebar">
           <span>PLATE: ${state.plate === 'brain' ? 'BRAIN' : (state.plate === 'female' ? 'FEMALE BODY' : 'MALE BODY')}</span>
-          <span>命中 ${state.locateScore.correct}/${state.locateScore.total} (${acc}%)</span>
+          <span>${escapeHtml(L('locateScoreLabel'))} ${state.locateScore.correct}/${state.locateScore.total} (${acc}%)</span>
         </div>
         <div class="quiz-card">
-          <div class="quiz-kicker">INTERACTIVE PLATE RECALL · 实图定位</div>
+          <div class="quiz-kicker">INTERACTIVE PLATE RECALL</div>
           ${state.locateActive && target ? `
-            <p class="quiz-prompt">请在左侧图版中直接点击：${escapeHtml(target.nameZh)}（${escapeHtml(target.nameEn)}）</p>
-            <p class="prose-muted">提示：${escapeHtml(target.location)}</p>
+            <p class="quiz-prompt">${L('locatePromptHtml', escapeHtml(getItemPrimaryName(target)), escapeHtml(getItemSecondaryName(target)))}</p>
+            <p class="prose-muted">${state.lang === 'en' ? 'Hint: ' : '提示：'}${escapeHtml(target.location)}</p>
             ${state.locateFeedback ? `<div class="quiz-feedback">${state.locateFeedback}</div>` : ''}
             <div>
-              <button type="button" class="btn-primary" id="locate-next-inline">换一题</button>
-              <button type="button" class="btn-secondary" id="locate-stop-inline" style="margin-left:8px;">结束测验</button>
+              <button type="button" class="btn-primary" id="locate-next-inline">${escapeHtml(L('locateSkip'))}</button>
+              <button type="button" class="btn-secondary" id="locate-stop-inline" style="margin-left:8px;">${escapeHtml(L('locateExit'))}</button>
             </div>
           ` : `
-            <p class="quiz-prompt">在解剖图版中隐藏名称提示，通过直接点选器官检验空间解剖记忆。</p>
-            <p class="prose-muted">当前图版包含 ${LOCATE_POOL[state.plate].length} 个精选高频解剖定位考题。</p>
-            <button type="button" class="btn-primary" id="locate-start">开始图谱定位测验</button>
+            <p class="quiz-prompt">${escapeHtml(L('locateStartDesc'))}</p>
+            <p class="prose-muted">${state.lang === 'en' ? `${LOCATE_POOL[state.plate].length} curated structures on this plate.` : `当前图版包含 ${LOCATE_POOL[state.plate].length} 个精选高频解剖定位考题。`}</p>
+            <button type="button" class="btn-primary" id="locate-start">${escapeHtml(L('locateStartBtn'))}</button>
           `}
         </div>
       `;
@@ -1576,7 +1770,7 @@
     syncSvgStates();
 
     const target = ANATOMY_DB[pick];
-    dom.locatePrompt.innerHTML = `请在图版中定位并点击：<strong>${escapeHtml(target.nameZh)}</strong> (${escapeHtml(target.nameEn)})`;
+    dom.locatePrompt.innerHTML = L('locatePromptHtml', escapeHtml(getItemPrimaryName(target)), escapeHtml(getItemSecondaryName(target)));
     dom.locateBanner.classList.add('visible');
     renderQuizTab();
   }
@@ -1592,14 +1786,18 @@
       AudioFX.correct();
       const el = plateElements[state.plate].get(clickedId);
       if (el) el.classList.add('is-quiz-correct');
-      state.locateFeedback = `<strong>定位准确。</strong>您正确指认了 ${escapeHtml(target.nameZh)} (${target.id})。1.2 秒后自动进入下一题…`;
+      state.locateFeedback = state.lang === 'en'
+        ? `<strong>Correct!</strong> You identified ${escapeHtml(target.nameEn)} (${target.id}). Next target in 1.2s…`
+        : `<strong>定位准确。</strong>您正确指认了 ${escapeHtml(target.nameZh)} (${target.id})。1.2 秒后自动进入下一题…`;
       renderQuizTab();
       setTimeout(() => {
         if (state.locateActive) nextLocateQuestion();
       }, 1250);
     } else {
       AudioFX.incorrect();
-      state.locateFeedback = `您点击的是 <strong>${escapeHtml(clicked.nameZh)}</strong>（${escapeHtml(clicked.nameEn)}），请再试一次寻找 <strong>${escapeHtml(target.nameZh)}</strong>。`;
+      state.locateFeedback = state.lang === 'en'
+        ? `You clicked <strong>${escapeHtml(clicked.nameEn)}</strong> (${escapeHtml(clicked.nameZh)}). Try again to find <strong>${escapeHtml(target.nameEn)}</strong>.`
+        : `您点击的是 <strong>${escapeHtml(clicked.nameZh)}</strong>（${escapeHtml(clicked.nameEn)}），请再试一次寻找 <strong>${escapeHtml(target.nameZh)}</strong>。`;
       renderQuizTab();
     }
   }

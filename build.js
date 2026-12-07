@@ -57,6 +57,7 @@ function build() {
   const brainSvg = loadAndOptimizeSvg('homo_sapiens.brain.svg', 'anatomogram-svg svg-brain');
 
   const css = readSrc('src/styles.css');
+  const i18nJs = readSrc('src/i18n.js');
   const audioJs = readSrc('src/audio/tactile-audio.js');
   const brainDataJs = readSrc('src/data/anatomy-brain.js');
   const brainNeuroMetaJs = readSrc('src/data/brain-neuro-meta.js');
@@ -65,6 +66,10 @@ function build() {
   const femaleDataJs = readSrc('src/data/anatomy-female.js');
   const muscularMetaJs = readSrc('src/data/muscular-meta.js');
   const quizBankJs = readSrc('src/data/quiz-bank.js');
+  const enBrainJs = readSrc('src/data/en-brain.js');
+  const enMaleVisceraJs = readSrc('src/data/en-male-viscera.js');
+  const enMaleSystemsJs = readSrc('src/data/en-male-systems.js');
+  const enFmqJs = readSrc('src/data/en-female-muscular-quiz.js');
   const appJs = readSrc('src/app.js');
 
   const html = `<!DOCTYPE html>
@@ -104,6 +109,10 @@ ${css}
       </nav>
 
       <div class="masthead-controls">
+        <div class="lang-switcher" role="group" aria-label="Language / 语言切换">
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
         <button type="button" class="control-chip" id="btn-sound" title="切换物理触感音效 (快捷键 M)">
           <span class="sound-dot" aria-hidden="true"></span>
           <span id="sound-label">音效</span>
@@ -233,6 +242,7 @@ ${brainSvg}
   </div>
 
   <script>
+${i18nJs}
 ${audioJs}
 ${brainDataJs}
 ${brainNeuroMetaJs}
@@ -241,6 +251,10 @@ ${maleSystemsJs}
 ${femaleDataJs}
 ${muscularMetaJs}
 ${quizBankJs}
+${enBrainJs}
+${enMaleVisceraJs}
+${enMaleSystemsJs}
+${enFmqJs}
 ${appJs}
   </script>
 </body>
