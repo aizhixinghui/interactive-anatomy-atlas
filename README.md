@@ -65,10 +65,11 @@ Running `npm run build` optimizes the EBI anatomogram SVGs from `node_modules/@e
 
 ## Credits & Data Sources
 
-- Anatomical vector illustrations from [EMBL-EBI Gene Expression Group Anatomogram](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram)
-- Ontology identifiers follow [UBERON](https://obophenotype.github.io/uberon/) and [Cell Ontology (CL)](https://obophenotype.github.io/cell-ontology/)
+- Anatomical vector illustrations (`homo_sapiens.male.svg`, `homo_sapiens.female.svg`, `homo_sapiens.brain.svg`) are adapted from [EMBL-EBI Gene Expression Group Anatomogram](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram) (`@ebi-gene-expression-group/anatomogram`), distributed under the [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) license. Modifications made: SVGO optimization (`cleanupIds: false`), inline embedding, and interactive CSS/JavaScript styling.
+- Ontology identifiers follow [UBERON](https://obophenotype.github.io/uberon/) and [Cell Ontology (CL)](https://obophenotype.github.io/cell-ontology/).
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+- Project source code and original reference text are released under the [MIT License](./LICENSE).
+- Embedded anatomical SVG illustrations remain licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the EMBL-EBI Gene Expression Group (source package code is licensed under Apache License 2.0).
 

@@ -65,9 +65,10 @@ npm run build
 
 ## 数据与图源致谢
 
-- 解剖矢量插图来自 [EMBL-EBI Gene Expression Group Anatomogram](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram)
-- 解剖学本体标识遵循 [UBERON](https://obophenotype.github.io/uberon/) 与 [Cell Ontology (CL)](https://obophenotype.github.io/cell-ontology/)
+- 解剖矢量插图（`homo_sapiens.male.svg`、`homo_sapiens.female.svg`、`homo_sapiens.brain.svg`）改编自 [EMBL-EBI Gene Expression Group Anatomogram](https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram)（`@ebi-gene-expression-group/anatomogram`），遵循 [知识共享署名 4.0 国际许可协议（CC BY 4.0）](https://creativecommons.org/licenses/by/4.0/)。本项目所做修改：使用 SVGO 优化（`cleanupIds: false`）、内联嵌入单文件以及添加交互式 CSS/JavaScript 样式。
+- 解剖学本体标识遵循 [UBERON](https://obophenotype.github.io/uberon/) 与 [Cell Ontology (CL)](https://obophenotype.github.io/cell-ontology/)。
 
 ## License
 
-本项目采用 [MIT License](./LICENSE) 开源许可。
+- 本项目源代码与原创参考文本采用 [MIT License](./LICENSE) 开源许可。
+- 内嵌的解剖 SVG 插图仍遵循 EMBL-EBI Gene Expression Group 的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可协议（其上游代码包采用 Apache License 2.0）。

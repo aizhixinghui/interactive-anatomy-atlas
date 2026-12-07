@@ -202,7 +202,11 @@ ${brainSvg}
         </div>
 
         <div class="plate-footer-bar">
-          <span id="plate-caption">左键点选器官 · 滚轮缩放 · 拖拽平移</span>
+          <div class="plate-footer-meta">
+            <span id="plate-caption">左键点选器官 · 滚轮缩放 · 拖拽平移</span>
+            <span class="plate-credit-sep" aria-hidden="true">·</span>
+            <span class="plate-credit">SVGs: <a href="https://www.npmjs.com/package/@ebi-gene-expression-group/anatomogram" target="_blank" rel="noopener noreferrer">EMBL-EBI Anatomogram</a> (adapted, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)</span>
+          </div>
           <div class="zoom-controls" aria-label="图版缩放控制">
             <button type="button" class="zoom-btn" id="zoom-out" title="缩小">−</button>
             <span class="zoom-readout" id="zoom-readout">100%</span>
